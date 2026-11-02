@@ -11,6 +11,7 @@ const moduleOptions = [
   { value: '2', module: 2, label: '页面权限' },
   { value: '3', module: 3, label: '账号角色' },
   { value: '4', module: 4, label: '页面资源' },
+  { value: '5', module: 5, label: '系统配置' },
 ]
 
 const actionOptions = [
@@ -26,6 +27,7 @@ const moduleLabelMap: Record<number, string> = {
   2: '页面权限',
   3: '账号角色',
   4: '页面资源',
+  5: '系统配置',
 }
 
 const actionLabelMap: Record<number, string> = {

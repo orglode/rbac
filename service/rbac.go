@@ -5,6 +5,7 @@ import (
 	"crypto/md5"
 	"encoding/hex"
 	"fmt"
+	captchaAPI "rbac/api/captcha"
 	apiErr "rbac/api/error"
 	"rbac/api/jwt"
 	"rbac/dao"
@@ -859,5 +860,141 @@ func (s *RbacService) DelAccountRole(ctx context.Context, accountId int64) error
 		content = fmt.Sprintf("移除账号「%s」的角色「%s」", accLabel, roleName)
 	}
 	s.writeOpLog(ctx, model.OpModuleAccount, model.OpActionRemove, "account_role", accountId, accLabel, content)
+	return nil
+}
+
+func (s *RbacService) GetSystemConfigList(ctx context.Context, query model.SystemConfigQuery) (*model.PageList, error) {
+	list, total, err := s.dao.Rbac.GetSystemConfigList(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	return &model.PageList{List: list, Total: total}, nil
+}
+
+func (s *RbacService) GetSystemConfigByKey(ctx context.Context, key string) (*model.SystemConfig, error) {
+	cfg, err := s.dao.Rbac.GetSystemConfigByKey(ctx, key)
+	if err != nil {
+		return nil, apiErr.ConfigNotFound
+	}
+	return cfg, nil
+}
+
+func (s *RbacService) operatorFromCtx(ctx context.Context) (id int64, name, account string) {
+	id = operatorIDFromCtx(ctx)
+	if id <= 0 {
+		return 0, "", ""
+	}
+	if acc, err := s.dao.Rbac.GetAccountById(ctx, id); err == nil && acc != nil {
+		return id, acc.UserName, acc.AccountNumber
+	}
+	return id, "", ""
+}
+
+func (s *RbacService) AddSystemConfig(ctx context.Context, req *model.SystemConfigCreateReq) error {
+	key := strings.TrimSpace(req.ConfigKey)
+	if key == "" {
+		return apiErr.MissingParameter
+	}
+	exists, err := s.dao.Rbac.ExistSystemConfigKey(ctx, key, 0)
+	if err != nil {
+		return err
+	}
+	if exists {
+		return apiErr.ConfigKeyExists
+	}
+	now := time.Now().Unix()
+	opID, opName, opAccount := s.operatorFromCtx(ctx)
+	cfg := &model.SystemConfig{
+		ConfigKey:      key,
+		ConfigValue:    req.ConfigValue,
+		Remark:         strings.TrimSpace(req.Remark),
+		UpdaterId:      opID,
+		UpdaterName:    opName,
+		UpdaterAccount: opAccount,
+		CreateTime:     now,
+		UpdateTime:     now,
+	}
+	if err := s.dao.Rbac.CreateSystemConfig(ctx, cfg); err != nil {
+		return err
+	}
+	s.writeOpLog(ctx, model.OpModuleConfig, model.OpActionCreate, "system_config", cfg.Id, cfg.ConfigKey,
+		fmt.Sprintf("新增配置「%s」", cfg.ConfigKey))
+	return nil
+}
+
+func (s *RbacService) ModifySystemConfig(ctx context.Context, id int64, req *model.SystemConfigUpdateReq) error {
+	old, err := s.dao.Rbac.GetSystemConfigById(ctx, id)
+	if err != nil {
+		return apiErr.ConfigNotFound
+	}
+	opID, opName, opAccount := s.operatorFromCtx(ctx)
+	old.ConfigValue = req.ConfigValue
+	old.Remark = strings.TrimSpace(req.Remark)
+	old.UpdaterId = opID
+	old.UpdaterName = opName
+	old.UpdaterAccount = opAccount
+	old.UpdateTime = time.Now().Unix()
+	if err := s.dao.Rbac.UpdateSystemConfig(ctx, old); err != nil {
+		return err
+	}
+	s.writeOpLog(ctx, model.OpModuleConfig, model.OpActionUpdate, "system_config", id, old.ConfigKey,
+		fmt.Sprintf("修改配置「%s」", old.ConfigKey))
+	return nil
+}
+
+func (s *RbacService) DeleteSystemConfig(ctx context.Context, id int64) error {
+	old, err := s.dao.Rbac.GetSystemConfigById(ctx, id)
+	if err != nil {
+		return apiErr.ConfigNotFound
+	}
+	if err := s.dao.Rbac.DeleteSystemConfig(ctx, id); err != nil {
+		return err
+	}
+	s.writeOpLog(ctx, model.OpModuleConfig, model.OpActionDelete, "system_config", id, old.ConfigKey,
+		fmt.Sprintf("删除配置「%s」", old.ConfigKey))
+	return nil
+}
+
+const captchaRedisPrefix = "rbac:captcha:"
+const captchaTTL = 5 * time.Minute
+
+type CaptchaResult struct {
+	CaptchaId string `json:"captcha_id"`
+	Image     string `json:"image"`
+}
+
+func (s *RbacService) GenerateCaptcha(ctx context.Context) (*CaptchaResult, error) {
+	code, err := captchaAPI.GenerateCode(4)
+	if err != nil {
+		return nil, err
+	}
+	id, err := captchaAPI.NewID()
+	if err != nil {
+		return nil, err
+	}
+	if err := s.dao.RedisSet(ctx, captchaRedisPrefix+id, code, captchaTTL); err != nil {
+		return nil, err
+	}
+	return &CaptchaResult{
+		CaptchaId: id,
+		Image:     captchaAPI.RenderSVG(code),
+	}, nil
+}
+
+func (s *RbacService) VerifyCaptcha(ctx context.Context, captchaId, captchaCode string) error {
+	captchaId = strings.TrimSpace(captchaId)
+	captchaCode = strings.TrimSpace(captchaCode)
+	if captchaId == "" || captchaCode == "" {
+		return apiErr.CaptchaInvalid
+	}
+	key := captchaRedisPrefix + captchaId
+	stored, err := s.dao.RedisGet(ctx, key)
+	_ = s.dao.RedisDel(ctx, key) // 一次性，无论对错都删除
+	if err != nil || stored == "" {
+		return apiErr.CaptchaInvalid
+	}
+	if !captchaAPI.Equal(stored, captchaCode) {
+		return apiErr.CaptchaInvalid
+	}
 	return nil
 }

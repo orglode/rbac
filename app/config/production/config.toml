@@ -1,7 +1,7 @@
 [server]
-name = "crm_server"
+name = "rbac_server"
 addr = ":23200"
-env = "test"
+env = "production"
 jwt_token = "ywu*7qwi12387^&@djsjkadk!23"
 logs_path="./logs"
 

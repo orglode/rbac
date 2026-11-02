@@ -21,6 +21,9 @@ var (
 	LoginPassWord            = &AppError{Code: 604, Message: "账号密码错误"}
 	AccountDisabled          = &AppError{Code: 605, Message: "账号已禁用"}
 	RbacRoleHasAccounts      = &AppError{Code: 606, Message: "该角色下仍有关联账号，无法删除"}
+	ConfigKeyExists          = &AppError{Code: 607, Message: "配置键已存在"}
+	ConfigNotFound           = &AppError{Code: 608, Message: "配置不存在"}
+	CaptchaInvalid           = &AppError{Code: 609, Message: "验证码错误或已过期"}
 )
 
 type AppError struct {

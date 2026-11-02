@@ -1,45 +1,76 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { resetDynamicRoutes } from '@/app/router'
+import { fetchCaptcha } from './api'
 
 const router = useRouter()
 const route = useRoute()
 const user = useUserStore()
 const formRef = ref<FormInstance>()
 const loading = ref(false)
+const captchaLoading = ref(false)
+const captchaImage = ref('')
 
 const form = reactive({
   account_number: 'admin',
   password: 'admin',
+  captcha_id: '',
+  captcha_code: '',
 })
 
 const rules: FormRules = {
   account_number: [{ required: true, message: '请输入账号', trigger: 'blur' }],
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
+  captcha_code: [{ required: true, message: '请输入验证码', trigger: 'blur' }],
+}
+
+async function loadCaptcha() {
+  captchaLoading.value = true
+  try {
+    const data = await fetchCaptcha()
+    form.captcha_id = data.captcha_id
+    captchaImage.value = data.image
+    form.captcha_code = ''
+  } catch {
+    captchaImage.value = ''
+    form.captcha_id = ''
+  } finally {
+    captchaLoading.value = false
+  }
 }
 
 async function onSubmit() {
   await formRef.value?.validate()
+  if (!form.captcha_id) {
+    ElMessage.warning('请先获取验证码')
+    await loadCaptcha()
+    return
+  }
   loading.value = true
   try {
     resetDynamicRoutes()
-    await user.login(form.account_number, form.password)
+    await user.login(form.account_number, form.password, form.captcha_id, form.captcha_code)
     ElMessage.success('登录成功')
     const redirect = (route.query.redirect as string) || '/'
     await router.replace(redirect)
+  } catch {
+    await loadCaptcha()
   } finally {
     loading.value = false
   }
 }
+
+onMounted(() => {
+  void loadCaptcha()
+})
 </script>
 
 <template>
   <div class="login-page">
     <aside class="login-visual" aria-hidden="true">
-      <!-- 预留大图位：后续可换成 <img> 或背景图 -->
       <div class="visual-stage">
         <p class="brand">RBAC</p>
         <p class="brand-sub">权限管理后台</p>
@@ -58,6 +89,26 @@ async function onSubmit() {
           </el-form-item>
           <el-form-item prop="password">
             <el-input v-model="form.password" type="password" placeholder="密码" show-password />
+          </el-form-item>
+          <el-form-item prop="captcha_code">
+            <div class="captcha-row">
+              <el-input
+                v-model="form.captcha_code"
+                placeholder="验证码"
+                maxlength="6"
+                clearable
+              />
+              <button
+                type="button"
+                class="captcha-img"
+                title="点击刷新"
+                :disabled="captchaLoading"
+                @click="loadCaptcha"
+              >
+                <img v-if="captchaImage" :src="captchaImage" alt="验证码" />
+                <span v-else>{{ captchaLoading ? '加载中' : '点击获取' }}</span>
+              </button>
+            </div>
           </el-form-item>
           <el-button type="primary" class="submit" :loading="loading" @click="onSubmit">
             登 录
@@ -94,9 +145,6 @@ async function onSubmit() {
   flex-direction: column;
   justify-content: flex-end;
   padding: 48px 56px 64px;
-  /* 后续大图示例：
-     background: url('/login-hero.jpg') center / cover no-repeat;
-  */
 }
 
 .brand {
@@ -150,6 +198,50 @@ async function onSubmit() {
   margin: 10px 0 0;
   color: #6b7c86;
   font-size: 14px;
+}
+
+.captcha-row {
+  display: flex;
+  width: 100%;
+  gap: 10px;
+  align-items: center;
+}
+
+.captcha-row :deep(.el-input) {
+  flex: 1;
+}
+
+.captcha-img {
+  flex-shrink: 0;
+  width: 120px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  background: #f5f7fa;
+  cursor: pointer;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #909399;
+  font-size: 12px;
+}
+
+.captcha-img img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.captcha-img:hover {
+  border-color: var(--login-accent);
+}
+
+.captcha-img:disabled {
+  cursor: wait;
+  opacity: 0.7;
 }
 
 .submit {

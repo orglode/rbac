@@ -130,30 +130,32 @@ rbac/
 
 ### 构建与运行
 
-1. **构建项目**
+1. **本地开发**
    ```bash
-   ./build.sh
+   cd app && go run main.go
    ```
 
-2. **运行项目**
+2. **Go 后端（systemd）** — `./build.sh`
    ```bash
-   # 直接运行
-   go run app/main.go
-   
-   # 或使用构建产物
-   ./output/rbac
-   ```
-
-3. **作为系统服务运行**
-   ```bash
-   # 复制服务配置文件
-   sudo cp rbac.service /etc/systemd/system/
-   
-   # 启动服务
-   sudo systemctl start rbac
-   
-   # 查看服务状态
+   ./build.sh build                 # 编译到 ./dist
+   sudo ./build.sh deploy           # 安装到 /var/local/rbac + systemd
+   sudo ENV=production ./build.sh   # 一键编译部署重启
    sudo systemctl status rbac
+   sudo ./build.sh logs
+   ```
+
+   ```
+   /var/local/rbac/
+     rbac                 # 二进制
+     config/config.toml
+     logs/
+   ```
+
+3. **Vue 前端** — `./build-frontend.sh`
+   ```bash
+   ./build-frontend.sh build                              # 构建到 frontend/dist
+   sudo WEB_ROOT=/var/www/rbac ./build-frontend.sh deploy # 发布静态资源
+   sudo NGINX_RELOAD=1 ./build-frontend.sh                # 构建+发布并 reload nginx
    ```
 
 ## API 接口

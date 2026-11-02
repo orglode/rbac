@@ -34,8 +34,13 @@ export const useUserStore = defineStore('user', () => {
     setStoredUser(profile.value)
   }
 
-  async function login(account_number: string, password: string) {
-    const data = await loginApi({ account_number, password })
+  async function login(
+    account_number: string,
+    password: string,
+    captcha_id: string,
+    captcha_code: string,
+  ) {
+    const data = await loginApi({ account_number, password, captcha_id, captcha_code })
     applyLogin(data)
     await loadMenus()
   }

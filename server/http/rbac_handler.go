@@ -17,13 +17,28 @@ func NewRbacHandler(svc *service.Service) *RbacHandler {
 	return &RbacHandler{svc: svc}
 }
 
+func (h *RbacHandler) Captcha(c *gin.Context) {
+	data, err := h.svc.RbacService.GenerateCaptcha(c.Request.Context())
+	if err != nil {
+		common.StandardOutput(c, err)
+		return
+	}
+	common.ResponseSuccess(c, data)
+}
+
 func (h *RbacHandler) Login(c *gin.Context) {
 	var req struct {
 		AccountNumber string `json:"account_number"`
 		Password      string `json:"password"`
+		CaptchaId     string `json:"captcha_id"`
+		CaptchaCode   string `json:"captcha_code"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		common.ResponseError(c, common.InvalidParam)
+		return
+	}
+	if err := h.svc.RbacService.VerifyCaptcha(c.Request.Context(), req.CaptchaId, req.CaptchaCode); err != nil {
+		common.StandardOutput(c, err)
 		return
 	}
 	meta := model.LoginMeta{

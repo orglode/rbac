@@ -6,6 +6,7 @@ const (
 	OperationLogTable     = "operation_log"
 	SiteMessageTable      = "site_message"
 	SiteMessageInboxTable = "site_message_inbox"
+	SystemConfigTable     = "system_config"
 	RbacRoleTable         = "role"
 	RbacPageTable         = "page"
 	RbacRolePageTable     = "role_page"
@@ -63,6 +64,7 @@ const (
 	OpModuleRolePage = 2 // 角色页面权限
 	OpModuleAccount  = 3 // 账号角色
 	OpModulePage     = 4 // 页面资源
+	OpModuleConfig   = 5 // 系统配置
 )
 
 // 操作类型

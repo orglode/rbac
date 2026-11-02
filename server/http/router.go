@@ -11,10 +11,12 @@ import (
 func initRouter(r *gin.Engine, svc *service.Service) {
 	rbac := NewRbacHandler(svc)
 	message := NewMessageHandler(svc)
+	config := NewConfigHandler(svc)
 	sys := NewSystemHandler()
 
 	// 公开接口
 	r.GET("/api/admin/health", sys.Health)
+	r.GET("/api/admin/captcha", rbac.Captcha)
 	r.POST("/api/admin/login", rbac.Login)
 
 	admin := r.Group("/api/admin/", jwt.AuthMiddleware(), common.PermissionMiddleware(svc))
@@ -58,4 +60,11 @@ func initRouter(r *gin.Engine, svc *service.Service) {
 	admin.POST("message/read", message.Read)
 	admin.GET("message", message.List)
 	admin.POST("message", message.Send)
+
+	// 系统配置
+	admin.GET("config", config.List)
+	admin.GET("config/key/:key", config.GetByKey)
+	admin.POST("config", config.Create)
+	admin.PUT("config/:id", config.Update)
+	admin.DELETE("config/:id", config.Delete)
 }

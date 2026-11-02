@@ -6,6 +6,7 @@ import { useUserStore } from '@/stores/user'
 import { resetDynamicRoutes } from '@/app/router'
 import HeaderMessageBell from '@/shared/components/HeaderMessageBell.vue'
 import MenuIcon from '@/shared/components/MenuIcon.vue'
+import MenuSpotlight from '@/shared/components/MenuSpotlight.vue'
 import defaultAvatar from '@/assets/default-avatar.svg'
 
 const route = useRoute()
@@ -78,6 +79,7 @@ function onLogout() {
             <Fold v-if="!collapsed" />
             <Expand v-else />
           </el-icon>
+          <MenuSpotlight />
         </div>
         <div class="header-right">
           <HeaderMessageBell />

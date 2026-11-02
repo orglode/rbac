@@ -57,6 +57,23 @@
 
 ## 1. 登录
 
+### 1.0 获取图形验证码
+
+`GET /api/admin/captcha`（无需 Token）
+
+**响应 data**
+
+```json
+{
+  "captcha_id": "uuid",
+  "image": "data:image/svg+xml;base64,..."
+}
+```
+
+验证码存 Redis，有效期 5 分钟，校验后立即失效；错误也会作废，需重新获取。
+
+### 1.1 登录
+
 `POST /api/admin/login`（无需 Token）
 
 **请求**
@@ -64,7 +81,9 @@
 ```json
 {
   "account_number": "admin",
-  "password": "明文或与库中一致的密码"
+  "password": "明文或与库中一致的密码",
+  "captcha_id": "uuid",
+  "captcha_code": "用户输入"
 }
 ```
 
@@ -452,7 +471,24 @@
 
 ---
 
-## 7. 健康检查
+## 7. 系统配置
+
+Key-Value 配置中心。`config_key` 全局唯一，创建后不可修改；可改 `config_value` / `remark`。  
+增改时写入 `updater_id` / `updater_name` / `updater_account`（最后修改人）。
+
+| 方法 | 路径 | 说明 | 对应 button_code |
+|------|------|------|------------------|
+| GET | `/api/admin/config?page=&size=&config_key=&remark=` | 分页列表，键/备注模糊 | query |
+| GET | `/api/admin/config/key/:key` | 按键精确查询 | query_key |
+| POST | `/api/admin/config` | 新增 `{ config_key, config_value, remark? }` | create |
+| PUT | `/api/admin/config/:id` | 修改 `{ config_value, remark? }` | update |
+| DELETE | `/api/admin/config/:id` | 删除 | delete |
+
+菜单：`/system/config`（系统配置）。操作日志 module=`5`。
+
+---
+
+## 8. 健康检查
 
 `GET /api/admin/health`（公开，无需登录）
 
@@ -467,7 +503,7 @@
 
 ---
 
-## 8. 错误码一览
+## 9. 错误码一览
 
 | code | 说明 |
 |------|------|
@@ -481,11 +517,14 @@
 | 604 | 账号密码错误 |
 | 605 | 账号已禁用 |
 | 606 | 该角色下仍有关联账号，无法删除 |
+| 607 | 配置键已存在 |
+| 608 | 配置不存在 |
+| 609 | 验证码错误或已过期 |
 | 401 | HTTP：未授权 |
 
 ---
 
-## 9. 初始化数据库
+## 10. 初始化数据库
 
 全部初始化 SQL 只维护 `api/rbac.sql`（建库 `rbac` + 表 + 种子数据）：
 

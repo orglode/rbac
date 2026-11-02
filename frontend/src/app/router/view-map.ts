@@ -8,6 +8,7 @@ const viewLoaders: Record<string, () => Promise<{ default: Component }>> = {
   '/system/login-log': () => import('@/features/login-log/LoginLogView.vue'),
   '/system/operation-log': () => import('@/features/operation-log/OperationLogView.vue'),
   '/system/message': () => import('@/features/message/MessageView.vue'),
+  '/system/config': () => import('@/features/config/ConfigView.vue'),
 }
 
 export function resolveView(path: string) {

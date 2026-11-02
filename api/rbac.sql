@@ -9,6 +9,7 @@ DROP TABLE IF EXISTS `role_page`;
 DROP TABLE IF EXISTS `account_role`;
 DROP TABLE IF EXISTS `site_message_inbox`;
 DROP TABLE IF EXISTS `site_message`;
+DROP TABLE IF EXISTS `system_config`;
 DROP TABLE IF EXISTS `operation_log`;
 DROP TABLE IF EXISTS `login_log`;
 DROP TABLE IF EXISTS `page`;
@@ -92,6 +93,20 @@ KEY `idx_account_read` (`account_id`,`is_read`),
 KEY `idx_message_id` (`message_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COMMENT='站内信收件箱';
 
+CREATE TABLE `system_config` (
+`id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+`config_key` varchar(100) NOT NULL DEFAULT '' COMMENT '配置键，唯一',
+`config_value` text NOT NULL COMMENT '配置值',
+`remark` varchar(255) NOT NULL DEFAULT '' COMMENT '备注说明',
+`updater_id` int(11) NOT NULL DEFAULT 0 COMMENT '最后修改人ID',
+`updater_name` varchar(50) NOT NULL DEFAULT '' COMMENT '最后修改人姓名',
+`updater_account` varchar(50) NOT NULL DEFAULT '' COMMENT '最后修改人账号',
+`create_time` int(11) NOT NULL DEFAULT 0 COMMENT '创建时间',
+`update_time` int(11) NOT NULL DEFAULT 0 COMMENT '更新时间',
+PRIMARY KEY (`id`),
+UNIQUE KEY `uk_config_key` (`config_key`)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COMMENT='系统配置中心';
+
 CREATE TABLE `role` (
 `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
 `role_name` varchar(50) NOT NULL DEFAULT '' COMMENT '角色名称',
@@ -158,7 +173,8 @@ INSERT INTO `page` (`id`,`page_name`,`icon`,`url`,`parent_id`,`page_level`,`page
 (4, '页面管理', 'Menu', '/system/page', 1, 2, 1, '', '', '', UNIX_TIMESTAMP()),
 (5, '登录日志', 'Key', '/system/login-log', 1, 2, 1, '', '', '', UNIX_TIMESTAMP()),
 (6, '操作日志', 'Document', '/system/operation-log', 1, 2, 1, '', '', '', UNIX_TIMESTAMP()),
-(7, '站内信', 'Bell', '/system/message', 1, 2, 1, '', '', '', UNIX_TIMESTAMP());
+(7, '站内信', 'Bell', '/system/message', 1, 2, 1, '', '', '', UNIX_TIMESTAMP()),
+(8, '系统配置', 'Tools', '/system/config', 1, 2, 1, '', '', '', UNIX_TIMESTAMP());
 
 INSERT INTO `page` (`page_name`,`url`,`parent_id`,`page_level`,`page_type`,`button_code`,`api_method`,`api_path`,`create_time`) VALUES
 ('查询', '', 2, 3, 2, 'query',  'GET',    '/api/admin/account',     UNIX_TIMESTAMP()),
@@ -193,6 +209,18 @@ INSERT INTO `page` (`page_name`,`url`,`parent_id`,`page_level`,`page_type`,`butt
 INSERT INTO `page` (`page_name`,`url`,`parent_id`,`page_level`,`page_type`,`button_code`,`api_method`,`api_path`,`create_time`) VALUES
 ('发送记录', '', 7, 3, 2, 'query',  'GET',  '/api/admin/message', UNIX_TIMESTAMP()),
 ('发送消息', '', 7, 3, 2, 'create', 'POST', '/api/admin/message', UNIX_TIMESTAMP());
+
+INSERT INTO `page` (`page_name`,`url`,`parent_id`,`page_level`,`page_type`,`button_code`,`api_method`,`api_path`,`create_time`) VALUES
+('查询', '', 8, 3, 2, 'query',  'GET',    '/api/admin/config',          UNIX_TIMESTAMP()),
+('按键查询', '', 8, 3, 2, 'query_key', 'GET', '/api/admin/config/key/:key', UNIX_TIMESTAMP()),
+('新增', '', 8, 3, 2, 'create', 'POST',   '/api/admin/config',          UNIX_TIMESTAMP()),
+('修改', '', 8, 3, 2, 'update', 'PUT',    '/api/admin/config/:id',      UNIX_TIMESTAMP()),
+('删除', '', 8, 3, 2, 'delete', 'DELETE', '/api/admin/config/:id',      UNIX_TIMESTAMP());
+
+-- ========== 系统配置种子 ==========
+INSERT INTO `system_config` (`config_key`,`config_value`,`remark`,`create_time`,`update_time`) VALUES
+('site.name', 'RBAC 管理后台', '站点名称', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+('site.logo', '', '站点 Logo URL', UNIX_TIMESTAMP(), UNIX_TIMESTAMP());
 
 -- ========== 系统管理员拥有全部菜单与按钮 ==========
 INSERT INTO `role_page` (`role_id`,`page_id`)
