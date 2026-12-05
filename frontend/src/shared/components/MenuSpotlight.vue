@@ -25,7 +25,7 @@ const activeIndex = ref(0)
 const inputRef = ref<HTMLInputElement | null>(null)
 const listRef = ref<HTMLElement | null>(null)
 
-/** 仅来自当前角色菜单：一级 → 可跳转的二级叶子 */
+/** 仅来自当前角色菜单：二级叶子 + 无子级的一级入口（如智能工单） */
 const flatMenus = computed<SpotlightItem[]>(() => {
   const items: SpotlightItem[] = [
     {
@@ -38,7 +38,19 @@ const flatMenus = computed<SpotlightItem[]>(() => {
     },
   ]
   for (const top of user.menus) {
-    for (const child of top.child_page || []) {
+    const children = top.child_page || []
+    if (children.length === 0 && top.page_path) {
+      items.push({
+        id: top.page_id,
+        name: top.page_name,
+        path: top.page_path,
+        icon: top.icon,
+        parentName: top.page_name,
+        parentIcon: top.icon,
+      })
+      continue
+    }
+    for (const child of children) {
       if (!child.page_path) continue
       items.push({
         id: child.page_id,
@@ -105,10 +117,8 @@ function toggle() {
 }
 
 function go(item: SpotlightItem) {
-  // 二次校验：路径必须在当前角色菜单叶子内（或首页）
-  const allowed =
-    item.path === '/dashboard' || user.collectLeafPaths().includes(item.path)
-  if (!allowed) return
+  // 二次校验：禁止逃逸到角色没有的菜单
+  if (!user.canNavigate(item.path)) return
   close()
   void router.push(item.path)
 }

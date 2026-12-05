@@ -81,7 +81,7 @@ onMounted(load)
       <el-table-column prop="message" label="说明" min-width="140" />
       <el-table-column prop="user_agent" label="UA" min-width="200" show-overflow-tooltip />
       <el-table-column label="时间" width="170">
-        <template #default="{ row }">{{ formatUnix(row.create_time) }}</template>
+        <template #default="{ row }">{{ formatUnix(row.created_at) }}</template>
       </el-table-column>
     </el-table>
 

@@ -109,7 +109,7 @@ async function openDetail(row: SiteMessageInboxItem) {
   if (row.is_read === 0) {
     await markMessagesRead({ inbox_ids: [row.inbox_id] })
     row.is_read = 1
-    row.read_time = Math.floor(Date.now() / 1000)
+    row.read_at = new Date().toISOString()
     window.dispatchEvent(new CustomEvent('site-message-changed'))
   }
 }
@@ -200,7 +200,7 @@ onMounted(() => {
             <el-table-column prop="title" label="标题" min-width="160" show-overflow-tooltip />
             <el-table-column prop="sender_name" label="发送人" width="120" />
             <el-table-column label="时间" width="170">
-              <template #default="{ row }">{{ formatUnix(row.create_time) }}</template>
+              <template #default="{ row }">{{ formatUnix(row.created_at) }}</template>
             </el-table-column>
             <el-table-column label="操作" width="100" fixed="right">
               <template #default="{ row }">
@@ -290,7 +290,7 @@ onMounted(() => {
               <template #default="{ row }">{{ row.read_count }}/{{ row.receiver_count }}</template>
             </el-table-column>
             <el-table-column label="时间" width="170">
-              <template #default="{ row }">{{ formatUnix(row.create_time) }}</template>
+              <template #default="{ row }">{{ formatUnix(row.created_at) }}</template>
             </el-table-column>
           </el-table>
           <div class="pager">
@@ -312,7 +312,7 @@ onMounted(() => {
           <el-descriptions-item label="类型">{{ msgTypeLabel[detail.msg_type] }}</el-descriptions-item>
           <el-descriptions-item v-if="detail.biz_type" label="业务类型">{{ detail.biz_type }}</el-descriptions-item>
           <el-descriptions-item label="发送人">{{ detail.sender_name || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="时间">{{ formatUnix(detail.create_time) }}</el-descriptions-item>
+          <el-descriptions-item label="时间">{{ formatUnix(detail.created_at) }}</el-descriptions-item>
           <el-descriptions-item label="标题">{{ detail.title }}</el-descriptions-item>
           <el-descriptions-item label="内容">
             <div class="detail-content">{{ detail.content }}</div>

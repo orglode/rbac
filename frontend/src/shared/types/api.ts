@@ -21,7 +21,7 @@ export interface PageInfo {
   api_method?: string
   api_path?: string
   sort?: number
-  create_time?: number
+  created_at?: string
   child_page: PageInfo[]
   buttons?: PageInfo[]
 }
@@ -40,8 +40,8 @@ export interface LoginResult {
   mobile: string
   account_number: string
   status: number
-  last_login_time: number
-  create_time: number
+  last_login_at: string
+  created_at: string
 }
 
 export interface Account {
@@ -51,15 +51,15 @@ export interface Account {
   account_number: string
   password?: string
   status: number
-  last_login_time: number
-  create_time: number
+  last_login_at: string
+  created_at: string
   update_time: number
 }
 
 export interface Role {
   id: number
   role_name: string
-  create_time: number
+  created_at: string
 }
 
 export interface MenuPage {
@@ -74,7 +74,7 @@ export interface MenuPage {
   api_method: string
   api_path: string
   sort: number
-  create_time: number
+  created_at: string
   parent_name?: string
 }
 
@@ -86,7 +86,7 @@ export interface LoginLog {
   user_agent: string
   status: number
   message: string
-  create_time: number
+  created_at: string
 }
 
 export interface OperationLog {
@@ -100,5 +100,5 @@ export interface OperationLog {
   operator_id: number
   operator_name: string
   operator_account: string
-  create_time: number
+  created_at: string
 }

@@ -24,6 +24,9 @@ var (
 	ConfigKeyExists          = &AppError{Code: 607, Message: "配置键已存在"}
 	ConfigNotFound           = &AppError{Code: 608, Message: "配置不存在"}
 	CaptchaInvalid           = &AppError{Code: 609, Message: "验证码错误或已过期"}
+
+	// SSO（husky 工单系统单点登录）
+	SSOCodeInvalid = &AppError{Code: 620, Message: "登录凭证无效或已过期"}
 )
 
 type AppError struct {

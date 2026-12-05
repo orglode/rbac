@@ -127,7 +127,6 @@ func (s *RbacService) LoginAccount(ctx context.Context, accountNumber, password 
 			UserAgent:     meta.UserAgent,
 			Status:        status,
 			Message:       message,
-			CreateTime:    time.Now().Unix(),
 		})
 	}
 
@@ -146,8 +145,8 @@ func (s *RbacService) LoginAccount(ctx context.Context, accountNumber, password 
 		return nil, apiErr.AccountDisabled
 	}
 
-	now := time.Now().Unix()
-	_ = s.dao.Rbac.UpdateAccountLastLoginTime(ctx, user.Id, now)
+	lastLogin := time.Now()
+	_ = s.dao.Rbac.UpdateAccountLastLoginTime(ctx, user.Id, lastLogin)
 	writeLog(user.Id, model.LoginStatusSuccess, "登录成功")
 
 	token, err := jwt.GenerateToken(user.Id)
@@ -161,8 +160,8 @@ func (s *RbacService) LoginAccount(ctx context.Context, accountNumber, password 
 		Mobile:        user.Mobile,
 		AccountNumber: user.AccountNumber,
 		Status:        user.Status,
-		LastLoginTime: now,
-		CreateTime:    user.CreateTime,
+		LastLoginAt:   &lastLogin,
+		CreatedAt:     user.CreatedAt,
 	}, nil
 }
 
@@ -211,7 +210,6 @@ func (s *RbacService) writeOpLog(ctx context.Context, module, action int, target
 		OperatorId:      opID,
 		OperatorName:    opName,
 		OperatorAccount: opAccount,
-		CreateTime:      time.Now().Unix(),
 	})
 }
 
@@ -318,7 +316,7 @@ func (s *RbacService) buildMenuTreeV2(menus []*model.Page) []*model.PageInfo {
 			ApiMethod:  menu.ApiMethod,
 			ApiPath:    menu.ApiPath,
 			Sort:       menu.Sort,
-			CreateTime: menu.CreateTime,
+			CreatedAt:  &menu.CreatedAt,
 			ChildPage:  make([]*model.PageInfo, 0),
 			Buttons:    make([]*model.PageInfo, 0),
 		}
@@ -359,14 +357,14 @@ func (s *RbacService) buildMenuTreeV2(menus []*model.Page) []*model.PageInfo {
 	return roots
 }
 
-// sortPages：sort 越大越靠前；相同则 create_time 倒序
+// sortPages：sort 越大越靠前；相同则 created_at 倒序
 func sortPages(pages []*model.Page) {
 	sort.SliceStable(pages, func(i, j int) bool {
 		a, b := pages[i], pages[j]
 		if a.Sort != b.Sort {
 			return a.Sort > b.Sort
 		}
-		return a.CreateTime > b.CreateTime
+		return a.CreatedAt.After(b.CreatedAt)
 	})
 }
 
@@ -469,7 +467,6 @@ func (s *RbacService) GetRoleList(ctx context.Context, page model.Paging) (*mode
 }
 
 func (s *RbacService) AddRole(ctx context.Context, role *model.Role) error {
-	role.CreateTime = time.Now().Unix()
 	if err := s.dao.Rbac.AddRole(ctx, role); err != nil {
 		return err
 	}
@@ -626,8 +623,6 @@ func filterPagesForTree(all []*model.Page, pageName, api string) []*model.Page {
 }
 
 func (s *RbacService) AddPage(ctx context.Context, page *model.Page) error {
-	now := time.Now().Unix()
-	page.CreateTime = now
 	if page.PageType == 0 {
 		page.PageType = model.PageTypeMenu
 	}
@@ -651,7 +646,7 @@ func (s *RbacService) AddPage(ctx context.Context, page *model.Page) error {
 
 	// 二级菜单且传了 api_prefix：自动挂默认 CRUD 按钮
 	if page.PageLevel == 2 && page.ApiPrefix != "" {
-		if err := s.createDefaultCRUDButtons(ctx, page.Id, page.ApiPrefix, now); err != nil {
+		if err := s.createDefaultCRUDButtons(ctx, page.Id, page.ApiPrefix); err != nil {
 			return err
 		}
 	}
@@ -660,7 +655,7 @@ func (s *RbacService) AddPage(ctx context.Context, page *model.Page) error {
 	return nil
 }
 
-func (s *RbacService) createDefaultCRUDButtons(ctx context.Context, parentId int64, apiPrefix string, now int64) error {
+func (s *RbacService) createDefaultCRUDButtons(ctx context.Context, parentId int64, apiPrefix string) error {
 	apiPrefix = strings.TrimRight(apiPrefix, "/")
 	defs := []struct {
 		Name   string
@@ -683,7 +678,6 @@ func (s *RbacService) createDefaultCRUDButtons(ctx context.Context, parentId int
 			ButtonCode: d.Code,
 			ApiMethod:  d.Method,
 			ApiPath:    d.Path,
-			CreateTime: now,
 		}
 		if err := s.dao.Rbac.AddPage(ctx, btn); err != nil {
 			return err
@@ -774,7 +768,6 @@ func (s *RbacService) AddPageRole(ctx context.Context, request *model.RolePageRe
 }
 
 func (s *RbacService) AddAccountRole(ctx context.Context, role *model.AccountRole) error {
-	role.CreateTime = time.Now().Unix()
 	accLabel, roleName, oldRoleName := "", "", ""
 	if acc, err := s.dao.Rbac.GetAccountById(ctx, role.AccountId); err == nil && acc != nil {
 		accLabel = acc.AccountNumber
@@ -902,7 +895,6 @@ func (s *RbacService) AddSystemConfig(ctx context.Context, req *model.SystemConf
 	if exists {
 		return apiErr.ConfigKeyExists
 	}
-	now := time.Now().Unix()
 	opID, opName, opAccount := s.operatorFromCtx(ctx)
 	cfg := &model.SystemConfig{
 		ConfigKey:      key,
@@ -911,8 +903,6 @@ func (s *RbacService) AddSystemConfig(ctx context.Context, req *model.SystemConf
 		UpdaterId:      opID,
 		UpdaterName:    opName,
 		UpdaterAccount: opAccount,
-		CreateTime:     now,
-		UpdateTime:     now,
 	}
 	if err := s.dao.Rbac.CreateSystemConfig(ctx, cfg); err != nil {
 		return err
@@ -933,7 +923,6 @@ func (s *RbacService) ModifySystemConfig(ctx context.Context, id int64, req *mod
 	old.UpdaterId = opID
 	old.UpdaterName = opName
 	old.UpdaterAccount = opAccount
-	old.UpdateTime = time.Now().Unix()
 	if err := s.dao.Rbac.UpdateSystemConfig(ctx, old); err != nil {
 		return err
 	}

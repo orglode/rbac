@@ -82,7 +82,13 @@ export const preferredIconNames = [
   'Guide',
 ].filter((name) => name in iconMap)
 
+/** 库内别名 → Element Plus 实际导出名 */
+const iconAliases: Record<string, string> = {
+  Ticket: 'Tickets',
+}
+
 export function resolveMenuIcon(name?: string | null): Component | undefined {
   if (!name) return undefined
-  return iconMap[name]
+  const key = iconAliases[name] || name
+  return iconMap[key]
 }

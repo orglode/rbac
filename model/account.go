@@ -1,19 +1,21 @@
 package model
 
+import "time"
+
 type AccountListRest struct {
 	List  interface{} `json:"list"`
 	Total int64       `json:"total"`
 }
 
 type AccountLoginResult struct {
-	Id            int64  `json:"id"`
-	Token         string `json:"token"`
-	UserName      string `json:"user_name"`
-	Mobile        string `json:"mobile"`
-	AccountNumber string `json:"account_number"`
-	Status        int    `json:"status"`
-	LastLoginTime int64  `json:"last_login_time"`
-	CreateTime    int64  `json:"create_time"`
+	Id            int64      `json:"id"`
+	Token         string     `json:"token"`
+	UserName      string     `json:"user_name"`
+	Mobile        string     `json:"mobile"`
+	AccountNumber string     `json:"account_number"`
+	Status        int        `json:"status"`
+	LastLoginAt   *time.Time `json:"last_login_at"`
+	CreatedAt     time.Time  `json:"created_at"`
 }
 
 type AccountQuery struct {
@@ -73,7 +75,7 @@ type PageInfo struct {
 	ApiMethod  string      `json:"api_method,omitempty"`
 	ApiPath    string      `json:"api_path,omitempty"`
 	Sort       int         `json:"sort"`
-	CreateTime int64       `json:"create_time,omitempty"`
+	CreatedAt  *time.Time `json:"created_at,omitempty"`
 	ChildPage  []*PageInfo `json:"child_page"`
 	Buttons    []*PageInfo `json:"buttons,omitempty"`
 }

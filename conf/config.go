@@ -18,26 +18,26 @@ func Init() *Config {
 }
 
 type Config struct {
-	Server *server
+	Server *Server
 	Db     *Db
 	Redis  *RedisConfig
 }
 
-type server struct {
-	Name     string `toml:"name"`
-	Addr     string `toml:"addr"`
-	Env      string `toml:"env"`
-	JwtToken string `toml:"jwt_token"`
-	LogsPath string `toml:"logs_path"`
+type Server struct {
+	Name        string `toml:"name"`
+	Addr        string `toml:"addr"`
+	Env         string `toml:"env"`
+	JwtToken    string `toml:"jwt_token"`
+	LogsPath    string `toml:"logs_path"`
+	InternalKey string `toml:"internal_key"`
 }
 
 type Db struct {
-	Master *MysqlConfig `toml:"master"`
-	Slave  *MysqlConfig `toml:"slave"`
+	Master *PgConfig `toml:"master"`
+	Slave  *PgConfig `toml:"slave"`
 }
 
-type MysqlConfig struct {
-	Drive           string `toml:"drive"`
+type PgConfig struct {
 	Url             string `toml:"url"`
 	MaxIdleConn     int    `toml:"max_idle_conn"`
 	MaxOpenConn     int    `toml:"max_open_conn"`

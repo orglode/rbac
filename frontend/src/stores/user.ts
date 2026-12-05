@@ -76,13 +76,27 @@ export const useUserStore = defineStore('user', () => {
     return false
   }
 
+  /** 可跳转叶子：二级菜单，或无子级但带 path 的一级入口（如 /husky） */
   function collectLeafPaths(nodes: PageInfo[] = menus.value): string[] {
     const paths: string[] = []
     for (const n of nodes) {
-      if (n.page_level === 2 && n.page_path) paths.push(n.page_path)
-      if (n.child_page?.length) paths.push(...collectLeafPaths(n.child_page))
+      const children = n.child_page || []
+      if (n.page_path) {
+        if (n.page_level === 2) {
+          paths.push(n.page_path)
+        } else if (n.page_level === 1 && children.length === 0) {
+          paths.push(n.page_path)
+        }
+      }
+      if (children.length) paths.push(...collectLeafPaths(children))
     }
     return paths
+  }
+
+  function canNavigate(path: string): boolean {
+    if (!path) return false
+    if (path === '/dashboard' || path === '/profile') return true
+    return collectLeafPaths().includes(path)
   }
 
   return {
@@ -98,5 +112,6 @@ export const useUserStore = defineStore('user', () => {
     syncProfile,
     can,
     collectLeafPaths,
+    canNavigate,
   }
 })

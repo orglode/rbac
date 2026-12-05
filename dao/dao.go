@@ -2,36 +2,34 @@ package dao
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
+	"time"
 
 	"github.com/go-redis/redis/v8"
 
 	"rbac/conf"
-	"time"
 
 	loggerV2 "github.com/orglode/hades/logger_v2"
-	"gorm.io/driver/mysql"
-	_ "gorm.io/driver/mysql"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
 
 type Dao struct {
 	conf  *conf.Config
-	db    *Mysql
+	db    *Database
 	redis *redis.Client
 	Rbac  *Rabc
 }
 
 func NewDao(conf *conf.Config) *Dao {
-	dbMysql := &Mysql{
-		mysqlMaster: initMysqlDb(conf.Db.Master),
-		mysqlSlave:  initMysqlDb(conf.Db.Slave),
+	dbConn := &Database{
+		master: initPgDb(conf.Db.Master),
+		slave:  initPgDb(conf.Db.Slave),
 	}
 	db := &Dao{
 		conf:  conf,
-		db:    dbMysql,
+		db:    dbConn,
 		redis: initRedis(conf.Redis),
 	}
 	db.Rbac = NewRbac(db)
@@ -43,37 +41,36 @@ func (d *Dao) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error
 	return d.db.Master(ctx).Transaction(fn)
 }
 
-type Mysql struct {
-	mysqlMaster *gorm.DB
-	mysqlSlave  *gorm.DB
+type Database struct {
+	master *gorm.DB
+	slave  *gorm.DB
 }
 
-func (d *Mysql) Master(ctx context.Context) *gorm.DB {
-	return d.mysqlMaster.WithContext(ctx)
+func (d *Database) Master(ctx context.Context) *gorm.DB {
+	return d.master.WithContext(ctx)
 }
-func (d *Mysql) Slave(ctx context.Context) *gorm.DB {
-	return d.mysqlSlave.WithContext(ctx)
+func (d *Database) Slave(ctx context.Context) *gorm.DB {
+	return d.slave.WithContext(ctx)
 }
 
-// 初始化MySQL连接池
-func initMysqlDb(dbConf *conf.MysqlConfig) *gorm.DB {
-	db, err := sql.Open(dbConf.Drive, dbConf.Url)
-	if err != nil {
-		panic(err)
-	}
-	db.SetMaxIdleConns(dbConf.MaxIdleConn)
-	db.SetConnMaxLifetime(time.Duration(dbConf.ConnMaxLifeTime) * time.Minute)
-	db.SetMaxOpenConns(dbConf.MaxOpenConn)
-	master, err := gorm.Open(mysql.New(mysql.Config{
-		Conn: db,
-	}), &gorm.Config{
+// 初始化PostgreSQL连接池
+func initPgDb(dbConf *conf.PgConfig) *gorm.DB {
+	db, err := gorm.Open(postgres.Open(dbConf.Url), &gorm.Config{
 		Logger: initDbLog(),
 	})
 	if err != nil {
-		return nil
+		panic(fmt.Sprintf("postgres connect failed: %v", err))
 	}
-	return master
+	sqlDB, err := db.DB()
+	if err != nil {
+		panic(fmt.Sprintf("postgres sqlDB failed: %v", err))
+	}
+	sqlDB.SetMaxIdleConns(dbConf.MaxIdleConn)
+	sqlDB.SetConnMaxLifetime(time.Duration(dbConf.ConnMaxLifeTime) * time.Minute)
+	sqlDB.SetMaxOpenConns(dbConf.MaxOpenConn)
+	return db
 }
+
 func initDbLog() logger.Interface {
 	gormLogger := loggerV2.NewGormLogger(loggerV2.GetSQLLogger())
 	return gormLogger

@@ -17,6 +17,7 @@ var permissionWhitelist = map[string]struct{}{
 	"GET /api/admin/message/inbox":        {},
 	"GET /api/admin/message/inbox/recent": {},
 	"POST /api/admin/message/read":        {},
+	"POST /api/admin/sso/issue":           {},
 }
 
 // PermissionMiddleware 按按钮绑定的 API（method + FullPath）校验权限

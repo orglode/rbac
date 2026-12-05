@@ -9,6 +9,8 @@ const viewLoaders: Record<string, () => Promise<{ default: Component }>> = {
   '/system/operation-log': () => import('@/features/operation-log/OperationLogView.vue'),
   '/system/message': () => import('@/features/message/MessageView.vue'),
   '/system/config': () => import('@/features/config/ConfigView.vue'),
+  // 外部模块：智能工单（husky），点击菜单即签发入场券并新窗口打开
+  '/husky': () => import('@/features/husky/HuskyEntryView.vue'),
 }
 
 export function resolveView(path: string) {

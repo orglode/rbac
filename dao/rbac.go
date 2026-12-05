@@ -10,7 +10,7 @@ import (
 )
 
 type Rabc struct {
-	db *Mysql
+	db *Database
 }
 
 func NewRbac(db *Dao) *Rabc {
@@ -48,23 +48,19 @@ func (d *Rabc) GetAccountList(ctx context.Context, query model.AccountQuery) ([]
 	if err := db.Count(&count).Error; err != nil {
 		return nil, 0, err
 	}
-	if err := db.Offset(paging.Offset()).Limit(paging.Size).Order("create_time DESC").Find(&result).Error; err != nil {
+	if err := db.Offset(paging.Offset()).Limit(paging.Size).Order("created_at DESC").Find(&result).Error; err != nil {
 		return nil, 0, err
 	}
 	return result, count, nil
 }
 
 func (d *Rabc) CreateAccount(ctx context.Context, account *model.Account) (*model.Account, error) {
-	now := time.Now().Unix()
-	account.CreateTime = now
-	account.UpdateTime = now
 	err := d.db.Master(ctx).Table(model.AccountTable).Create(account).Error
 	return account, err
 }
 
 func (d *Rabc) UpdateAccount(ctx context.Context, account *model.Account) (*model.Account, error) {
-	account.UpdateTime = time.Now().Unix()
-	err := d.db.Master(ctx).Table(model.AccountTable).Where("id = ?", account.Id).Updates(account).Error
+	err := d.db.Master(ctx).Model(&model.Account{}).Where("id = ?", account.Id).Updates(account).Error
 	return account, err
 }
 
@@ -114,7 +110,7 @@ func (d *Rabc) GetPageList(ctx context.Context, page Paging) ([]*model.Page, int
 	if err := db.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	if err := db.Offset(page.Offset()).Limit(page.Size).Order("sort DESC, create_time DESC").Find(&data).Error; err != nil {
+	if err := db.Offset(page.Offset()).Limit(page.Size).Order("sort DESC, created_at DESC").Find(&data).Error; err != nil {
 		return nil, 0, err
 	}
 	if db.Error != nil {
@@ -125,7 +121,7 @@ func (d *Rabc) GetPageList(ctx context.Context, page Paging) ([]*model.Page, int
 
 func (d *Rabc) GetAllPage(ctx context.Context) ([]*model.Page, error) {
 	data := make([]*model.Page, 0)
-	db := d.db.Slave(ctx).Table(model.RbacPageTable).Order("sort DESC, create_time DESC").Find(&data)
+	db := d.db.Slave(ctx).Table(model.RbacPageTable).Order("sort DESC, created_at DESC").Find(&data)
 	if err := db.Error; err != nil {
 		return nil, err
 	}
@@ -142,7 +138,7 @@ func (d *Rabc) AddPage(ctx context.Context, page *model.Page) error {
 
 func (d *Rabc) GetAllPageByIds(ctx context.Context, roleIds []int64) ([]*model.Page, error) {
 	data := make([]*model.Page, 0)
-	db := d.db.Slave(ctx).Table(model.RbacPageTable).Where("id in(?)", roleIds).Order("sort DESC, create_time DESC").Find(&data)
+	db := d.db.Slave(ctx).Table(model.RbacPageTable).Where("id in(?)", roleIds).Order("sort DESC, created_at DESC").Find(&data)
 	if err := db.Error; err != nil {
 		return nil, err
 	}
@@ -341,9 +337,9 @@ func (d *Rabc) DelAccountRole(ctx context.Context, accountId int64) error {
 	return nil
 }
 
-func (d *Rabc) UpdateAccountLastLoginTime(ctx context.Context, id int64, ts int64) error {
+func (d *Rabc) UpdateAccountLastLoginTime(ctx context.Context, id int64, t time.Time) error {
 	return d.db.Master(ctx).Table(model.AccountTable).Where("id=?", id).
-		Updates(map[string]interface{}{"last_login_time": ts, "update_time": ts}).Error
+		Updates(map[string]interface{}{"last_login_at": t, "updated_at": t}).Error
 }
 
 func (d *Rabc) CreateLoginLog(ctx context.Context, log *model.LoginLog) error {

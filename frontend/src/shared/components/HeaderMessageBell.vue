@@ -98,7 +98,7 @@ onUnmounted(() => {
               <el-tag size="small" type="warning">{{ msgTypeLabel[item.msg_type] || '消息' }}</el-tag>
               <span>{{ item.title }}</span>
             </div>
-            <div class="bell-item-meta">{{ item.sender_name || '系统' }} · {{ formatUnix(item.create_time) }}</div>
+            <div class="bell-item-meta">{{ item.sender_name || '系统' }} · {{ formatUnix(item.created_at) }}</div>
           </button>
         </el-scrollbar>
       </div>

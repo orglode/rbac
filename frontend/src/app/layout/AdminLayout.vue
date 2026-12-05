@@ -54,20 +54,30 @@ function onLogout() {
             <MenuIcon name="Odometer" />
             <span>首页</span>
           </el-menu-item>
-          <el-sub-menu v-for="top in user.menus" :key="top.page_id" :index="top.page_path || String(top.page_id)">
-            <template #title>
+          <template v-for="top in user.menus" :key="top.page_id">
+            <!-- 无子菜单的一级菜单直接作为可点击项（如 /husky 智能工单） -->
+            <el-menu-item
+              v-if="!top.child_page?.length"
+              :index="top.page_path || String(top.page_id)"
+            >
               <MenuIcon :name="top.icon" fallback="Folder" />
               <span>{{ top.page_name }}</span>
-            </template>
-            <el-menu-item
-              v-for="child in top.child_page"
-              :key="child.page_id"
-              :index="child.page_path"
-            >
-              <MenuIcon :name="child.icon" fallback="Document" />
-              <span>{{ child.page_name }}</span>
             </el-menu-item>
-          </el-sub-menu>
+            <el-sub-menu v-else :index="top.page_path || String(top.page_id)">
+              <template #title>
+                <MenuIcon :name="top.icon" fallback="Folder" />
+                <span>{{ top.page_name }}</span>
+              </template>
+              <el-menu-item
+                v-for="child in top.child_page"
+                :key="child.page_id"
+                :index="child.page_path"
+              >
+                <MenuIcon :name="child.icon" fallback="Document" />
+                <span>{{ child.page_name }}</span>
+              </el-menu-item>
+            </el-sub-menu>
+          </template>
         </el-menu>
       </el-scrollbar>
     </el-aside>

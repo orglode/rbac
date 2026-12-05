@@ -173,7 +173,7 @@ onMounted(() => {
         </template>
       </el-table-column>
       <el-table-column label="时间" width="170">
-        <template #default="{ row }">{{ formatUnix(row.create_time) }}</template>
+        <template #default="{ row }">{{ formatUnix(row.created_at) }}</template>
       </el-table-column>
     </el-table>
 

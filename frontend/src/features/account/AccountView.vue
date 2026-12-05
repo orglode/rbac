@@ -207,7 +207,7 @@ onMounted(load)
         </template>
       </el-table-column>
       <el-table-column label="最后登录" min-width="160">
-        <template #default="{ row }">{{ formatUnix(row.last_login_time) }}</template>
+        <template #default="{ row }">{{ formatUnix(row.last_login_at) }}</template>
       </el-table-column>
       <el-table-column label="操作" width="260" fixed="right">
         <template #default="{ row }">

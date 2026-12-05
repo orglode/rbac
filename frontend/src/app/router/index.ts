@@ -49,28 +49,45 @@ export function resetDynamicRoutes() {
   dynamicReady = false
 }
 
+function addMenuRoute(pageId: number, pagePath: string, pageName: string) {
+  const loader = resolveView(pagePath)
+  if (!loader) return false
+  const name = `menu-${pageId}`
+  if (router.hasRoute(name)) return false
+  // 去掉前导 /，挂到 layout 下，最终路径仍为 /xxx
+  const childPath = pagePath.replace(/^\//, '')
+  if (!childPath) return false
+  router.addRoute('layout', {
+    path: childPath,
+    name,
+    component: loader,
+    meta: { title: pageName, menuPath: pagePath },
+  })
+  return true
+}
+
 async function ensureDynamicRoutes() {
-  if (dynamicReady) return false
   const user = useUserStore()
+  const firstPass = !dynamicReady
   if (!user.loaded) {
     await user.loadMenus()
   }
+  let added = false
   for (const top of user.menus) {
+    // 顶级菜单自身可路由（外部模块入口，如 /husky 智能工单）
+    if (top.page_path && addMenuRoute(top.page_id, top.page_path, top.page_name)) {
+      added = true
+    }
     for (const child of top.child_page || []) {
-      const path = child.page_path
-      if (!path || !resolveView(path)) continue
-      const name = `menu-${child.page_id}`
-      if (router.hasRoute(name)) continue
-      router.addRoute('layout', {
-        path: path.replace(/^\//, ''),
-        name,
-        component: resolveView(path)!,
-        meta: { title: child.page_name, menuPath: path },
-      })
+      if (!child.page_path) continue
+      if (addMenuRoute(child.page_id, child.page_path, child.page_name)) {
+        added = true
+      }
     }
   }
   dynamicReady = true
-  return true
+  // 首次或本轮新挂了路由时，重走匹配（避免落到 not-found）
+  return firstPass || added
 }
 
 router.beforeEach(async (to) => {

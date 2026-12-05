@@ -61,7 +61,7 @@ func (d *Rabc) CreateSystemConfig(ctx context.Context, cfg *model.SystemConfig) 
 
 func (d *Rabc) UpdateSystemConfig(ctx context.Context, cfg *model.SystemConfig) error {
 	return d.db.Master(ctx).Table(model.SystemConfigTable).Where("id = ?", cfg.Id).
-		Select("config_value", "remark", "updater_id", "updater_name", "updater_account", "update_time").
+		Select("config_value", "remark", "updater_id", "updater_name", "updater_account", "updated_at").
 		Updates(cfg).Error
 }
 

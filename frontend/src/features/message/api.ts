@@ -11,8 +11,8 @@ export interface SiteMessageInboxItem {
   sender_id: number
   sender_name: string
   is_read: number
-  read_time: number
-  create_time: number
+  read_at: string
+  created_at: string
 }
 
 export interface SiteMessageAdminItem {
@@ -23,7 +23,7 @@ export interface SiteMessageAdminItem {
   biz_type: string
   sender_id: number
   sender_name: string
-  create_time: number
+  created_at: string
   receiver_count: number
   read_count: number
   account_ids?: number[]

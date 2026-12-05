@@ -13,17 +13,24 @@ func initRouter(r *gin.Engine, svc *service.Service) {
 	message := NewMessageHandler(svc)
 	config := NewConfigHandler(svc)
 	sys := NewSystemHandler()
+	sso := NewSSOHandler(svc)
 
 	// 公开接口
 	r.GET("/api/admin/health", sys.Health)
 	r.GET("/api/admin/captcha", rbac.Captcha)
 	r.POST("/api/admin/login", rbac.Login)
 
+	// SSO：husky 服务端凭内部密钥核销入场券（不挂 JWT）
+	r.POST("/api/admin/sso/redeem", common.InternalAuthMiddleware(), sso.Redeem)
+
 	admin := r.Group("/api/admin/", jwt.AuthMiddleware(), common.PermissionMiddleware(svc))
 
 	// 当前用户
 	admin.GET("me/menu", rbac.MyMenu)
 	admin.GET("me/buttons", rbac.MyButtons)
+
+	// SSO：为当前登录用户签发一次性入场券
+	admin.POST("sso/issue", sso.Issue)
 
 	// 账号
 	admin.GET("account", rbac.AccountList)

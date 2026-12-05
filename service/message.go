@@ -54,7 +54,6 @@ func (s *RbacService) SendSiteMessage(ctx context.Context, req *model.SiteMessag
 		}
 	}
 
-	now := time.Now().Unix()
 	msg := &model.SiteMessage{
 		Title:      req.Title,
 		Content:    req.Content,
@@ -62,7 +61,6 @@ func (s *RbacService) SendSiteMessage(ctx context.Context, req *model.SiteMessag
 		BizType:    req.BizType,
 		SenderId:   senderId,
 		SenderName: senderName,
-		CreateTime: now,
 	}
 	if err := s.dao.Rbac.CreateSiteMessage(ctx, msg); err != nil {
 		return 0, err
@@ -74,7 +72,6 @@ func (s *RbacService) SendSiteMessage(ctx context.Context, req *model.SiteMessag
 			MessageId:  msg.Id,
 			AccountId:  aid,
 			IsRead:     model.MsgUnread,
-			CreateTime: now,
 		})
 	}
 	if err := s.dao.Rbac.CreateSiteMessageInboxBatch(ctx, rows); err != nil {
@@ -104,7 +101,7 @@ func (s *RbacService) MarkMessagesRead(ctx context.Context, accountId int64, req
 	if req == nil {
 		return error2.MissingParameter
 	}
-	now := time.Now().Unix()
+	now := time.Now()
 	if req.All {
 		return s.dao.Rbac.MarkInboxRead(ctx, accountId, nil, now)
 	}

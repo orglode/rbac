@@ -167,7 +167,7 @@ onMounted(() => {
           </template>
         </el-table-column>
         <el-table-column label="更新时间" width="170">
-          <template #default="{ row }">{{ formatUnix(row.update_time) }}</template>
+          <template #default="{ row }">{{ formatUnix(row.updated_at) }}</template>
         </el-table-column>
         <el-table-column label="操作" width="160" fixed="right">
           <template #default="{ row }">

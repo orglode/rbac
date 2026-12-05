@@ -11,6 +11,7 @@ type Service struct {
 	mgr         *manager.Manager
 	dao         *dao.Dao
 	RbacService *RbacService
+	SSOService  *SSOService
 }
 
 func NewService(conf *conf.Config) *Service {
@@ -20,5 +21,6 @@ func NewService(conf *conf.Config) *Service {
 		dao: dao.NewDao(conf),
 	}
 	service.RbacService = NewRbacService(service)
+	service.SSOService = NewSSOService(service)
 	return service
 }

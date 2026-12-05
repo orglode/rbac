@@ -9,8 +9,8 @@ export interface SystemConfig {
   updater_id: number
   updater_name: string
   updater_account: string
-  create_time: number
-  update_time: number
+  created_at: string
+  updated_at: string
 }
 
 export interface SystemConfigQuery {

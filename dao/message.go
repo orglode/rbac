@@ -2,6 +2,8 @@ package dao
 
 import (
 	"context"
+	"time"
+
 	"rbac/model"
 )
 
@@ -62,22 +64,22 @@ func (d *Rabc) GetMyInboxList(ctx context.Context, accountId int64, query model.
 	page := Paging{Page: query.Page, Size: query.Size}
 	page.Normalize()
 	err := db.Select(`i.id AS inbox_id, i.message_id, m.title, m.content, m.msg_type, m.biz_type,
-		m.sender_id, m.sender_name, i.is_read, i.read_time, m.create_time`).
+		m.sender_id, m.sender_name, i.is_read, i.read_at, m.created_at`).
 		Order("i.is_read ASC, m.id DESC").
 		Offset(page.Offset()).Limit(page.Size).
 		Scan(&result).Error
 	return result, count, err
 }
 
-func (d *Rabc) MarkInboxRead(ctx context.Context, accountId int64, inboxIds []int64, readTime int64) error {
+func (d *Rabc) MarkInboxRead(ctx context.Context, accountId int64, inboxIds []int64, readAt time.Time) error {
 	db := d.db.Master(ctx).Table(model.SiteMessageInboxTable).
 		Where("account_id=? AND is_read=?", accountId, model.MsgUnread)
 	if len(inboxIds) > 0 {
 		db = db.Where("id IN ?", inboxIds)
 	}
 	return db.Updates(map[string]interface{}{
-		"is_read":   model.MsgRead,
-		"read_time": readTime,
+		"is_read": model.MsgRead,
+		"read_at": readAt,
 	}).Error
 }
 
@@ -128,7 +130,7 @@ func (d *Rabc) GetRecentUnreadInbox(ctx context.Context, accountId int64, limit 
 		Joins("INNER JOIN "+model.SiteMessageTable+" AS m ON m.id = i.message_id").
 		Where("i.account_id=? AND i.is_read=?", accountId, model.MsgUnread).
 		Select(`i.id AS inbox_id, i.message_id, m.title, m.content, m.msg_type, m.biz_type,
-			m.sender_id, m.sender_name, i.is_read, i.read_time, m.create_time`).
+			m.sender_id, m.sender_name, i.is_read, i.read_at, m.created_at`).
 		Order("m.id DESC").Limit(limit).
 		Scan(&result).Error
 	return result, err
